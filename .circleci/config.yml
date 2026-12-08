@@ -1,0 +1,112 @@
+# ==========================================================================
+# CircleCI — segundo servicio de integración continua en la nube
+# (reemplaza a Codeship, cerrado por CloudBees el 31-ene-2026)
+#
+# Flujo en cada push o pull request:
+#   construir-y-probar: pruebas unitarias -> docker compose build/up ->
+#                       comunicación app <-> db por nombre de servicio ->
+#                       pruebas de integración -> limpieza
+#   publicar-imagenes:  solo en la rama main y si pasó lo anterior:
+#                       publica app y db en Docker Hub (versión + commit)
+#
+# Secretos: DOCKERHUB_USERNAME y DOCKERHUB_TOKEN se configuran en
+# CircleCI (Project Settings > Environment Variables), nunca en el código.
+# ==========================================================================
+version: 2.1
+
+executors:
+  vm-docker:
+    machine:
+      # Imagen de máquina con versión fija (Docker y Docker Compose incluidos).
+      image: ubuntu-2404:2026.11.1
+    resource_class: medium
+
+jobs:
+  construir-y-probar:
+    executor: vm-docker
+    steps:
+      - checkout
+      - run:
+          name: Crear .env de CI (contraseña aleatoria, sin secretos en el repositorio)
+          command: |
+            cp .env.example .env
+            sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci$(openssl rand -hex 16)/" .env
+      - run:
+          name: Versiones de Docker
+          command: |
+            docker version --format 'Docker {{.Server.Version}}'
+            docker compose version
+      - run:
+          name: Pruebas unitarias (etapa test del Dockerfile)
+          command: |
+            docker build --target test -t multimateriales-app:test .
+            mkdir -p reports
+            docker run --name ut multimateriales-app:test npm run test:unit:ci
+            docker cp ut:/tmp/unit.xml reports/unit.xml
+      - run:
+          name: Construir imágenes de los dos servicios (docker compose build)
+          command: docker compose build
+      - run:
+          name: Levantar contenedores (docker compose up)
+          command: |
+            docker compose up -d --wait --wait-timeout 120
+            docker compose ps
+      - run:
+          name: Comunicación app <-> db por nombre de servicio
+          command: sh scripts/verificar-comunicacion.sh
+      - run:
+          name: Pruebas de integración (ida y vuelta API <-> PostgreSQL)
+          command: |
+            docker run --name it --network multimateriales_backend \
+              -e API_URL=http://app:3000 multimateriales-app:test npm run test:integration:ci
+            docker cp it:/tmp/integration.xml reports/integration.xml
+      - store_test_results:
+          path: reports
+      - run:
+          name: Registros de los contenedores
+          when: always
+          command: docker compose logs --no-color > docker-compose.log 2>&1 || true
+      - store_artifacts:
+          path: docker-compose.log
+      - run:
+          name: Apagar y limpiar
+          when: always
+          command: docker compose down -v --remove-orphans || true
+
+  publicar-imagenes:
+    executor: vm-docker
+    steps:
+      - checkout
+      - run:
+          name: Publicar imágenes app y db en Docker Hub
+          command: |
+            if [ -z "${DOCKERHUB_USERNAME:-}" ] || [ -z "${DOCKERHUB_TOKEN:-}" ]; then
+              echo "Faltan DOCKERHUB_USERNAME / DOCKERHUB_TOKEN en CircleCI: publicación omitida."
+              exit 0
+            fi
+            VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' server/package.json)
+            SHA=${CIRCLE_SHA1:0:7}
+            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            for SVC in app db; do
+              REPO="$DOCKERHUB_USERNAME/multimateriales-$SVC"
+              if [ "$SVC" = app ]; then
+                docker build --target runtime -t "$REPO:$VERSION" -t "$REPO:sha-$SHA" .
+              else
+                docker build -f db/Dockerfile -t "$REPO:$VERSION" -t "$REPO:sha-$SHA" .
+              fi
+              docker push "$REPO:$VERSION"
+              docker push "$REPO:sha-$SHA"
+              echo "Publicada: https://hub.docker.com/r/$REPO (etiquetas $VERSION y sha-$SHA)"
+            done
+            docker logout
+
+workflows:
+  integracion-continua:
+    jobs:
+      - construir-y-probar
+      - publicar-imagenes:
+          requires:
+            - construir-y-probar
+          filters:
+            branches:
+              only: main
