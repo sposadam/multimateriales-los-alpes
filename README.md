@@ -1,5 +1,9 @@
 # MultiMateriales Los Alpes · Inventario de bodega
 
+[![CI Docker (GitHub Actions)](https://github.com/sposadam/multimateriales-los-alpes/actions/workflows/ci.yml/badge.svg)](https://github.com/sposadam/multimateriales-los-alpes/actions/workflows/ci.yml)
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/sposadam/multimateriales-los-alpes/tree/main.svg?style=shield)](https://dl.circleci.com/status-badge/redirect/gh/sposadam/multimateriales-los-alpes/tree/main)
+[![Versión](https://img.shields.io/github/v/tag/sposadam/multimateriales-los-alpes?label=versi%C3%B3n&sort=semver)](CHANGELOG.md)
+
 Aplicación web para controlar el inventario de una bodega de materiales de construcción: productos con imágenes, marcas y fechas de vencimiento, entradas, salidas y ajustes con **remisiones imprimibles / PDF**, kardex por producto, proveedores, alertas y reportes.
 
 Funciona con **tres contenedores Docker comunicados entre sí**:
@@ -153,8 +157,10 @@ Las reglas de negocio se aplican en el servidor y cada movimiento se guarda en u
 ```
 ├── docker-compose.yml        # Contenedores: app, db, adminer
 ├── Dockerfile                # Imagen de la app (etapas: base, test, runtime)
-├── Jenkinsfile               # Pipeline de integración continua (2.ª entrega)
-├── .github/workflows/ci.yml  # GitHub Actions: construye y prueba en cada push / PR
+├── Jenkinsfile               # Pipeline de Jenkins (Checkout, Build, Test, post)
+├── .circleci/config.yml      # CircleCI: construye, prueba y publica en Docker Hub
+├── CHANGELOG.md              # Historial de cambios (versionado semántico)
+├── .github/workflows/        # GitHub Actions: ci.yml (push/PR) y release.yml (versiones → ghcr.io)
 ├── .dockerignore             # Archivos que no entran a la imagen
 ├── .env.example              # Plantilla de configuración (copiar a .env)
 ├── public/                   # Interfaz web (HTML, CSS, JavaScript)
@@ -208,9 +214,18 @@ docker run --rm --network multimateriales_backend -e API_URL=http://app:3000 mul
 
 ## Integración continua
 
-### GitHub Actions
+Cada cambio en GitHub se verifica en **tres servicios** de integración continua con el mismo flujo: pruebas unitarias → construcción de las imágenes `app` y `db` → `docker compose up` → comunicación `app ↔ db` por nombre de servicio → pruebas de integración. Si algo falla, el build falla.
 
-El archivo `.github/workflows/ci.yml` se ejecuta en cada *push* y *pull request*: pruebas unitarias, `docker compose build`, `docker compose up`, verificación de la comunicación `app → db` por nombre de servicio, pruebas de integración y limpieza. Crea un `.env` temporal con una contraseña aleatoria, así no se guarda ningún secreto en el repositorio.
+| Servicio | Dónde corre | Disparo | Archivo | Publica imágenes |
+|---|---|---|---|---|
+| **Jenkins** | Contenedor local (`jenkins/jenkins:2.580.2-lts-jdk21`) | Poll SCM cada 2 min | [`Jenkinsfile`](Jenkinsfile) | — |
+| **GitHub Actions** | Nube (runner `ubuntu-24.04`) | Cada *push* y *pull request* | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | GitHub Container Registry, al etiquetar una versión ([`release.yml`](.github/workflows/release.yml)) |
+| **CircleCI** | Nube (máquina `ubuntu-2404:2026.11.1`) | Cada *push* y *pull request* | [`.circleci/config.yml`](.circleci/config.yml) | Docker Hub, en cada *push* a `main` |
+
+En ningún servicio hay contraseñas en el código:
+- **GitHub Actions y CircleCI** crean un `.env` temporal con una clave aleatoria.
+- **Jenkins** toma la clave de su almacén de credenciales.
+- **Docker Hub:** las credenciales son variables secretas del proyecto en CircleCI (`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`).
 
 ### Jenkins
 
@@ -225,6 +240,22 @@ docker compose up -d --build
 
 Para verificar a mano la comunicación entre contenedores: `sh scripts/verificar-comunicacion.sh`. Más detalles en **[docs/JENKINS.md](docs/JENKINS.md)**.
 
+### Versiones y releases
+
+El proyecto usa **versionado semántico** y documenta cada versión en el **[CHANGELOG.md](CHANGELOG.md)**:
+- `v1.0.0`: Entrega 1, contenedores.
+- `v1.1.0`: Entrega 2, Jenkins.
+- `v1.2.0`: Entrega final, CI en la nube.
+
+Al subir una etiqueta, GitHub Actions publica las imágenes en `ghcr.io` y crea la *Release*:
+
+```bash
+git tag -a v1.2.1 -m "Versión 1.2.1"
+git push origin v1.2.1
+```
+
+La versión en ejecución se ve en `http://localhost:8080/api/health` y en el pie del menú de la aplicación.
+
 ## Publicar en GitHub
 
 ```bash
@@ -232,16 +263,16 @@ git init
 git add .
 git commit -m "Inventario MultiMateriales Los Alpes con Docker"
 git branch -M main
-git remote add origin https://github.com/TU-USUARIO/multimateriales-los-alpes.git
+git remote add origin https://github.com/sposadam/multimateriales-los-alpes.git
 git push -u origin main
 ```
 
 ## Hoja de ruta
 
 - [x] Aplicación web completa.
-- [x] API REST + PostgreSQL en contenedores Docker comunicados.
-- [x] Pruebas automatizadas y `Jenkinsfile`.
-- [x] Jenkins en funcionamiento con pipeline como código (2.ª entrega).
+- [x] API REST + PostgreSQL en contenedores Docker comunicados (v1.0.0).
+- [x] Jenkins con pipeline como código y disparo automático (v1.1.0).
+- [x] CI en la nube con GitHub Actions y CircleCI, publicación de imágenes y versiones (v1.2.0).
 - [ ] Usuarios, inicio de sesión y roles.
 - [ ] Despliegue en la nube (por ejemplo, contenedor `app` + PostgreSQL de Supabase cambiando `DATABASE_URL` y `PGSSL=true`).
 - [ ] Control de vencimientos por lote (FIFO) y códigos de barras / QR.
