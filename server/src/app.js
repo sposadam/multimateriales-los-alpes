@@ -9,6 +9,9 @@ const repo = require('./repository');
 const db = require('./db');
 const { HttpError } = require('./domain');
 
+/** Versión de la aplicación (versionado semántico), tomada de package.json. */
+const VERSION = require('../package.json').version;
+
 /** Envuelve un controlador async para enviar los errores al manejador central. */
 const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).then((data) => {
   if (data === undefined) res.status(204).end();
@@ -20,7 +23,7 @@ function createApi() {
 
   r.get('/health', h(async () => {
     await db.query('SELECT 1');
-    return { status: 'ok', database: 'up', time: new Date().toISOString() };
+    return { status: 'ok', database: 'up', version: VERSION, time: new Date().toISOString() };
   }));
   r.get('/info', h(() => repo.getInfo()));
 

@@ -373,6 +373,7 @@ async function getInfo() {
     // Evidencia de comunicación: nombre de servicio configurado y la IP interna que resolvió Docker.
     dbHost: process.env.DATABASE_URL ? '(DATABASE_URL)' : (process.env.DB_HOST || 'db'),
     dbServerIp: r.server_ip,
+    appVersion: require('../package.json').version,
     engine: 'PostgreSQL ' + r.version,
     database: r.name,
     size: r.size,

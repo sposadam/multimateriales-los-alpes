@@ -33,6 +33,7 @@ test('health: la API responde y la base de datos está arriba', { skip }, async 
   const r = await call('GET', '/health');
   assert.equal(r.status, 200);
   assert.equal(r.data.database, 'up');
+  assert.match(r.data.version, /^\d+\.\d+\.\d+$/, 'la API reporta una versión semántica');
 });
 
 test('la página web se sirve desde el contenedor app', { skip }, async () => {

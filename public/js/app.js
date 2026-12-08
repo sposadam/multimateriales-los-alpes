@@ -68,9 +68,14 @@
   async function checkServer() {
     const el = document.getElementById('dbStatus');
     let ok = false;
-    try { ok = (await App.store.health()).status === 'ok'; } catch (e) { ok = false; }
+    let version = '';
+    try {
+      const h = await App.store.health();
+      ok = h.status === 'ok';
+      version = h.version ? ' · v' + h.version : '';
+    } catch (e) { ok = false; }
     el.classList.toggle('offline', !ok);
-    el.textContent = ok ? 'Conectado a PostgreSQL' : 'Sin conexión con el servidor';
+    el.textContent = ok ? 'Conectado a PostgreSQL' + version : 'Sin conexión con el servidor';
     if (serverOk === true && !ok) App.ui.toast('Se perdió la conexión con el servidor.', 'error');
     if (serverOk === false && ok) { App.ui.toast('Conexión restablecida.'); App.refresh(); }
     serverOk = ok;
