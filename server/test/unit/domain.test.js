@@ -4,11 +4,15 @@
  */
 'use strict';
 
-const test = require('node:test');
+// describe() agrupa las pruebas en un <testsuite> en el reporte JUnit
+// (CircleCI lo exige; Jenkins y GitHub Actions también lo aceptan).
+const { describe, it: test } = require('node:test');
 const assert = require('node:assert/strict');
 const D = require('../../src/domain');
 
 const product = (over) => Object.assign({ name: 'Cemento', unit: 'Bulto', stock: 100, cost: 32000, expiryDate: null }, over);
+
+describe('Reglas de negocio (domain.js)', () => {
 
 test('entrada suma stock y recalcula el costo promedio ponderado', () => {
   const r = D.applyMovementLine('entrada', product({ stock: 105, cost: 32000 }), { quantity: 95, unitCost: 34000 });
@@ -98,4 +102,6 @@ test('validación de correo y color', () => {
   assert.throws(() => D.validateSupplier({ name: 'X', email: 'no-es-correo' }), /correo/);
   assert.equal(D.validateCategory({ name: 'Nueva', color: 'rojo', icon: 'cohete' }).color, '#64748b');
   assert.equal(D.validateCategory({ name: 'Nueva', color: '#AABBCC', icon: 'acero' }).icon, 'acero');
+});
+
 });

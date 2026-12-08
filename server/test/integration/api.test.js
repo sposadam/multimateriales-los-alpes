@@ -9,7 +9,9 @@
  */
 'use strict';
 
-const test = require('node:test');
+// describe() agrupa las pruebas en un <testsuite> en el reporte JUnit
+// (CircleCI lo exige; Jenkins y GitHub Actions también lo aceptan).
+const { describe, it: test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const API = (process.env.API_URL || '').replace(/\/$/, '');
@@ -28,6 +30,8 @@ async function call(method, path, body) {
 const SUFFIX = Date.now().toString(36).toUpperCase();
 let product;
 let category;
+
+describe('API REST + PostgreSQL (integración)', () => {
 
 test('health: la API responde y la base de datos está arriba', { skip }, async () => {
   const r = await call('GET', '/health');
@@ -103,4 +107,6 @@ test('limpieza: eliminar producto conserva su historial', { skip }, async () => 
   const hist = await call('GET', '/movements?search=CI-' + SUFFIX);
   assert.ok(hist.data.length >= 3, 'el historial se conserva');
   assert.equal((await call('DELETE', '/categories/' + category.id)).status, 204);
+});
+
 });
