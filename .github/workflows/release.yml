@@ -1,0 +1,64 @@
+# ==========================================================================
+# Release — se ejecuta al subir una etiqueta de versión (vX.Y.Z).
+#  1. Construye y publica las imágenes app y db en GitHub Container Registry
+#     (ghcr.io) con la etiqueta de la versión.
+#  2. Crea la GitHub Release con las notas de esa versión tomadas del
+#     CHANGELOG.md, y crea las releases de versiones anteriores que falten.
+# Usa el GITHUB_TOKEN que GitHub genera en cada ejecución: no hay secretos
+# guardados en el repositorio.
+# ==========================================================================
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  publicar:
+    name: Publicar imágenes y release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Descargar el código (con etiquetas)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Publicar imágenes en GitHub Container Registry
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          OWNER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker build --target runtime -t "ghcr.io/$OWNER/multimateriales-app:$VERSION" .
+          docker build -f db/Dockerfile -t "ghcr.io/$OWNER/multimateriales-db:$VERSION" .
+          docker push "ghcr.io/$OWNER/multimateriales-app:$VERSION"
+          docker push "ghcr.io/$OWNER/multimateriales-db:$VERSION"
+          echo "### Imágenes publicadas" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ghcr.io/$OWNER/multimateriales-app:$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ghcr.io/$OWNER/multimateriales-db:$VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Crear GitHub Releases desde el CHANGELOG
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notas() {  # extrae la sección "## [X.Y.Z]" del CHANGELOG
+            awk -v v="$1" '
+              $0 ~ "^## \\[" v "\\]" {p=1; next}
+              p && /^## \[/ {exit}
+              p {print}' CHANGELOG.md
+          }
+          for TAG in $(git tag -l 'v*.*.*' --sort=v:refname); do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              echo "Release $TAG ya existe"; continue
+            fi
+            VER="${TAG#v}"
+            notas "$VER" > notas.md
+            [ -s notas.md ] || echo "Versión $VER" > notas.md
+            LATEST="--latest=false"; [ "$TAG" = "$GITHUB_REF_NAME" ] && LATEST="--latest"
+            gh release create "$TAG" --title "MultiMateriales Los Alpes $TAG" --notes-file notas.md --verify-tag $LATEST
+            echo "Release $TAG creada"
+          done
