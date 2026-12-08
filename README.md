@@ -238,7 +238,7 @@ docker compose up -d --build
 # http://localhost:8090  (usuario y clave del jenkins/.env)
 ```
 
-Para verificar a mano la comunicación entre contenedores: `sh scripts/verificar-comunicacion.sh`. Más detalles en **[docs/JENKINS.md](docs/JENKINS.md)**.
+Para verificar a mano la comunicación entre contenedores: `sh scripts/verificar-comunicacion.sh`. Más detalles en **[docs/JENKINS.md](docs/JENKINS.md)**. Problemas reales encontrados y cómo resolverlos: **[docs/SOLUCION-PROBLEMAS.md](docs/SOLUCION-PROBLEMAS.md)**.
 
 ### Versiones y releases
 
