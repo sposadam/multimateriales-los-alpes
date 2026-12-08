@@ -1,6 +1,6 @@
 {
   "name": "multimateriales-los-alpes",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Inventario de bodega de materiales de construcción: API REST (Express) + PostgreSQL + interfaz web.",
   "private": true,
   "main": "src/index.js",
