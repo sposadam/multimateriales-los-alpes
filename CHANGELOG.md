@@ -24,12 +24,17 @@ Cada versión está etiquetada en GitHub (`v1.0.0`, `v1.1.0`, `v1.2.0`) y tiene 
   - Crea la *GitHub Release* con las notas de este archivo.
 - `CHANGELOG.md` con el historial de las tres entregas y etiquetas de versión semántica.
 - Versión de la aplicación visible en la API (`/api/health`, `/api/info`) y en la interfaz.
-- Insignias (*badges*) de estado de GitHub Actions y CircleCI en el `README.md`.
-- Demostración de un build fallido por una prueba unitaria y su corrección, ejecutada en Jenkins, GitHub Actions y CircleCI.
+- Insignias (*badges*) de GitHub Actions, CircleCI y versión en el `README.md`.
 
 ### Cambiado
-- Versión de la aplicación e imágenes locales: `1.2.0`.
-- `README.md`: sección de integración continua con los tres servicios, versiones y solución de problemas.
+- Versión de la aplicación e imágenes locales: `1.2.0` — `926f0b4`.
+- `README.md`: sección de integración continua con los tres servicios y las versiones — `5cabe2e`.
+
+### Corregido
+- Las pruebas se agrupan en suites (`describe`). Así el reporte JUnit incluye `<testsuite>` y CircleCI lo acepta; antes fallaba con *"invalid testsuites element: testcase"* — `a82f099`.
+
+### Demostración de integración continua
+- Build fallido intencional por un error en el costo promedio ponderado (la prueba unitaria esperaba `32950` y obtuvo `34000`) y su corrección. Se ejecutó a la vez en Jenkins (#6 ✗ / #7 ✓), GitHub Actions y CircleCI — `01f8769` / `3fde78c`.
 
 ## [1.1.0] - 2026-11-23 — Entrega 2 (Escenario 5): Jenkins
 
