@@ -177,7 +177,7 @@ function applyMovementLine(type, product, line) {
     const uc = Number(line.unitCost);
     if (Number.isFinite(uc) && uc > 0) {
       unitCost = uc;
-      newCost = round(uc, 2); // ERROR INTENCIONAL (demo CI): usa el último costo, no el promedio ponderado
+      newCost = round((prev * (Number(product.cost) || 0) + qty * uc) / next, 2);
     }
     if (line.expiryDate) {
       lineExpiry = String(line.expiryDate).slice(0, 10);
