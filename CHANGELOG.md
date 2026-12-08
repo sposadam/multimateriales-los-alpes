@@ -10,6 +10,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 Cada versión está etiquetada en GitHub (`v1.0.0`, `v1.1.0`, `v1.2.0`) y tiene su *Release*.
 
+## [Sin publicar]
+
+### Documentación
+- `docs/SOLUCION-PROBLEMAS.md`: el problema 10 registra que el token de Docker Hub expuesto se revocó y se reemplazó en CircleCI el 7 de diciembre de 2026.
+
 ## [1.2.0] - 2026-12-07 — Entrega final (Escenario 7)
 
 ### Agregado
@@ -74,6 +79,7 @@ Cada versión está etiquetada en GitHub (`v1.0.0`, `v1.1.0`, `v1.2.0`) y tiene 
 ### Cambiado
 - `actions/checkout` actualizado a v5 (Node.js 24) para eliminar la advertencia de obsolescencia — `fca2d26`.
 
+[Sin publicar]: https://github.com/sposadam/multimateriales-los-alpes/compare/v1.2.0...HEAD
 [1.2.0]: https://github.com/sposadam/multimateriales-los-alpes/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sposadam/multimateriales-los-alpes/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sposadam/multimateriales-los-alpes/releases/tag/v1.0.0

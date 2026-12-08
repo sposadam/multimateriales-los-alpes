@@ -81,5 +81,6 @@ Problemas que **ocurrieron de verdad** durante las tres entregas del proyecto. C
 ### 10. Un token de Docker Hub quedó expuesto
 - **Síntoma:** el token de acceso se compartió en texto plano durante la configuración.
 - **Causa:** se copió el bloque completo que muestra Docker Hub al crear el token (usuario + token).
-- **Solución:** revocar ese token en Docker Hub (*Personal access tokens → Delete*), generar uno nuevo y pegarlo directamente en las variables cifradas de CircleCI, sin compartirlo.
+- **Solución:** el 7 de diciembre de 2026 se revocó ese token en Docker Hub (*Personal access tokens → Delete*), se generó uno nuevo y se pegó directamente en la variable cifrada `DOCKERHUB_TOKEN` de CircleCI, sin compartirlo.
 - **Prevención:** los tokens solo van al almacén de secretos del servicio (CircleCI, Jenkins Credentials, GitHub Secrets). Si se exponen, se revocan de inmediato.
+- **Evidencia:** el token expuesto ya no existe en Docker Hub; CircleCI usa el nuevo token desde su variable cifrada.
